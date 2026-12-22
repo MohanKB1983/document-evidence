@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Extract four fields from a fictional order, trace each value to a line and flag missing or conflicting evidence.">
+<title>Document evidence · Mohan Kumar Boregowda</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><nav><a href="https://mohankb1983.github.io/">Mohan Kumar Boregowda</a><a href="https://github.com/MohanKB1983/document-evidence">View source ↗</a></nav></header>
+<main>
+  <div class="intro">
+    <small>Northstar &nbsp; / &nbsp; 01 &nbsp; / &nbsp; Order intake</small>
+    <h1>Can we trust this order note?</h1>
+    <p>A reviewer needs to catch conflicting quantities before an order enters the system.</p>
+  </div>
+  <div id="choices" role="group" aria-label="Choose an example"></div>
+  <div class="grid">
+    <article><h2>Source document</h2><div id="panel"></div></article>
+    <article id="out" role="status" aria-live="polite" aria-atomic="true"></article>
+  </div>
+  <noscript>Please enable JavaScript to run these fictional examples.</noscript>
+  <details><summary>How it works and where it stops</summary><p>The parser reads plain text with four labeled fields. It keeps every match and emits a record only when all four labels occur exactly once with valid values. Other lines are ignored.</p><p>The grammar is intentionally narrow. It cannot read scans, interpret free text, or verify the source. A matched record still needs business review.</p></details>
+</main>
+<footer><span>Fictional data · Runs in your browser</span><a href="https://mohankb1983.github.io/">Explore my portfolio →</a></footer>
+<script type="module">
+import { samples as cases, extract } from './evidence.mjs';
+
+const panel = document.getElementById('panel');
+const input = document.createElement('textarea');
+input.maxLength = 4000;
+input.spellcheck = false;
+input.setAttribute('aria-label','Fictional order note');
+panel.append(input);
+add(panel,'p','Edit the example to try your own values. Use fictional data only. Each label belongs on its own line.');
+input.oninput = () => {
+  for (const b of choices.children) b.setAttribute('aria-pressed','false');
+  render();
+};
+function render(sample) {
+  if (sample !== undefined) input.value = sample;
+  const {fields, record} = extract(input.value);
+  const count = fields.filter(f => f.state === 'Matched').length;
+  result(Boolean(record), count + ' of 4 fields matched', record ? 'Ready for review' : 'Hold for clarification');
+  for (const f of fields) {
+    const refs = f.hits.map(h => 'L' + h.line + ' · ' + (h.value || 'empty')).join(' / ');
+    line(out, f.name, f.state === 'Matched' ? refs : f.state + ' ' + refs, f.state !== 'Matched');
+  }
+  add(out, 'p', record ? 'Check these values against the original before entry.' : 'No record produced. Resolve the flagged fields first.');
+}
+
+const out = document.getElementById('out');
+const choices = document.getElementById('choices');
+
+function add(parent, tag, text, style = '') {
+  const element = document.createElement(tag);
+  element.className = style;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function line(parent, name, value, problem = false) {
+  const row = add(parent, 'div', '', 'line');
+  add(row, 'b', name);
+  add(row, 'span', value, problem ? 'problem' : '');
+}
+function result(ok, status, title) {
+  out.replaceChildren();
+  out.classList.toggle('hold', !ok);
+  add(out, 'div', status, 'tag');
+  add(out, 'strong', title);
+}
+for (const [name, scenario] of Object.entries(cases)) {
+  const b = add(choices, 'button', name);
+  b.onclick = () => {
+    for (const other of choices.children) other.setAttribute('aria-pressed', String(other === b));
+    render(scenario);
+  };
+}
+choices.firstElementChild.click();
+</script>
+</body>
+</html>
